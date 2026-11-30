@@ -1,40 +1,41 @@
 
 const express = require("express");
+const mongoose = require("mongoose");
+
 const router = express.Router();
 
+// MODELS
 const Player = require("../models/Player");
 const Team = require("../models/Team");
-const Match = require("../models/Match");
-const TournamentNotice = require("../models/TournamentNotice");
-const PointsTable = require("../models/PointsTable");
 
+// ==========================================
 // HOME PAGE
+// ==========================================
+
 router.get("/", async (req, res) => {
     try {
-        const [players, teams, matches, points, notices] = await Promise.all([
-            Player.find().sort({ createdAt: -1 }).limit(6).lean(),
-            Team.find().sort({ createdAt: -1 }).limit(6).lean(),
-            Match.find().sort({ createdAt: -1 }).limit(6).lean(),
-            PointsTable.find().sort({ points: -1, nrr: -1 }).limit(10).lean(),
-            TournamentNotice.find({ active: true })
-                .sort({ createdAt: -1 }).limit(5).lean()
+        const [players, teams] = await Promise.all([
+            Player.find()
+                .sort({ createdAt: -1 })
+                .limit(6)
+                .lean(),
+
+            Team.find()
+                .sort({ createdAt: -1 })
+                .limit(6)
+                .lean()
         ]);
 
-        const [playerCount, teamCount, matchCount] = await Promise.all([
+        const [playerCount, teamCount] = await Promise.all([
             Player.countDocuments(),
-            Team.countDocuments(),
-            Match.countDocuments()
+            Team.countDocuments()
         ]);
 
         res.render("index", {
             players,
             teams,
-            matches,
-            points,
-            notices,
             playerCount,
-            teamCount,
-            matchCount
+            teamCount
         });
 
     } catch (error) {
@@ -43,11 +44,13 @@ router.get("/", async (req, res) => {
     }
 });
 
+
+// ==========================================
 // PLAYERS PAGE
-// PLAYERS PAGE
+// ==========================================
 router.get("/players", async (req, res) => {
     try {
-        const search = req.query.search || "";
+        const search = String(req.query.search || "").trim();
 
         const filter = search
             ? {
@@ -61,8 +64,11 @@ router.get("/players", async (req, res) => {
             : {};
 
         const [players, totalPlayers] = await Promise.all([
-            Player.find(filter).sort({ createdAt: -1 }).lean(),
-            Player.countDocuments()
+            Player.find(filter)
+                .sort({ createdAt: -1 })
+                .lean(),
+
+            Player.countDocuments(filter)
         ]);
 
         res.render("players", {
@@ -77,7 +83,9 @@ router.get("/players", async (req, res) => {
     }
 });
 
+// ==========================================
 // TEAMS PAGE
+// ==========================================
 router.get("/teams", async (req, res) => {
     try {
         const teams = await Team.find()
@@ -92,6 +100,9 @@ router.get("/teams", async (req, res) => {
     }
 });
 
+// ==========================================
+// ADD TEAM
+// ==========================================
 router.post("/teams", async (req, res) => {
     try {
         const name = String(req.body.name || "").trim();
@@ -104,75 +115,51 @@ router.post("/teams", async (req, res) => {
 
         await Team.create({
             name,
-            logo: logo || "",
-            captain: captain || ""
+            logo,
+            captain
         });
 
         return res.redirect("/teams");
 
     } catch (error) {
         console.error("Add Team Error:", error);
-        return res.status(500).send("Unable to add team. Check Team model fields.");
+        return res.status(500).send("Unable to add team.");
     }
 });
 
-
+// ==========================================
+// DELETE TEAM
+// ==========================================
 router.post("/teams/:id/delete", async (req, res) => {
     try {
-        const mongoose = require("mongoose");
+        const teamId = req.params.id;
 
-        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        if (!mongoose.Types.ObjectId.isValid(teamId)) {
             return res.status(400).send("Invalid Team ID");
         }
 
-        const deletedTeam = await Team.findByIdAndDelete(req.params.id);
+        const deletedTeam = await Team.findByIdAndDelete(teamId);
 
         if (!deletedTeam) {
             return res.status(404).send("Team not found");
         }
 
-        res.redirect("/teams");
+        return res.redirect("/teams");
 
     } catch (error) {
-        console.error("Remove Team Error:", error);
-        res.status(500).send("Unable to remove team");
+        console.error("Delete Team Error:", error);
+        return res.status(500).send("Unable to delete team");
     }
 });
 
-// MATCHES PAGE
-router.get("/matches", async (req, res) => {
-    try {
-        const matches = await Match.find()
-            .sort({ createdAt: -1 })
-            .lean();
-
-        res.render("matches", { matches });
-
-    } catch (error) {
-        console.error("Matches Error:", error);
-        res.status(500).send("Unable to load matches");
-    }
-});
-
-// POINTS TABLE PAGE
-router.get("/points", async (req, res) => {
-    try {
-        const points = await PointsTable.find()
-            .sort({ points: -1, nrr: -1 })
-            .lean();
-
-        res.render("points", { points });
-
-    } catch (error) {
-        console.error("Points Error:", error);
-        res.status(500).send("Unable to load points table");
-    }
-});
-
+// ==========================================
 // NOTICES PAGE
+// ==========================================
 router.get("/notices", async (req, res) => {
     try {
-        const notices = await TournamentNotice.find({ active: true })
+        const notices = await TournamentNotice.find({
+            active: true
+        })
             .sort({ createdAt: -1 })
             .lean();
 
@@ -184,36 +171,11 @@ router.get("/notices", async (req, res) => {
     }
 });
 
+// ==========================================
 // REGISTRATION PAGE
+// ==========================================
 router.get("/register", (req, res) => {
     res.render("register");
-});
-
-
-router.post("/teams/:id/delete", async (req, res) => {
-    try {
-        const mongoose = require("mongoose");
-
-        const teamId = req.params.id;
-
-        if (!mongoose.Types.ObjectId.isValid(teamId)) {
-            return res.status(400).send("Invalid Team ID");
-        }
-
-        const team = await Team.findById(teamId);
-
-        if (!team) {
-            return res.status(404).send("Team not found");
-        }
-
-        await Team.findByIdAndDelete(teamId);
-
-        return res.redirect("/teams");
-
-    } catch (error) {
-        console.error("DELETE TEAM ERROR:", error);
-        return res.status(500).send("Unable to delete team");
-    }
 });
 
 module.exports = router;

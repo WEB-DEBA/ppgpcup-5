@@ -69,8 +69,7 @@ if (!process.env.SESSION_SECRET?.trim()) {
 // Tournament models
 const Player = require("./models/Player");
 const Team = require("./models/Team");
-const Match = require("./models/Match");
-const TournamentNotice = require("./models/TournamentNotice");
+
 
 // View engine
 app.set("view engine", "ejs");
@@ -147,47 +146,10 @@ app.use(cookieParser());
 // Tournament admin has a separate URL
 
 // Homepage
-app.get("/", async (req, res) => {
-    try {
-        const [
-            players,
-            teams,
-            matches,
-            notices,
-        
-        ] = await Promise.all([
-            Player.find({ status: "Approved" })
-                .sort({ createdAt: -1 })
-                .lean(),
 
-            Team.find({ status: "Active" })
-                .sort({ createdAt: -1 })
-                .lean(),
 
-           
 
-            
-        ]);
 
-        const tournamentStats = {
-            players: players.length,
-            teams: teams.length,
-            matches: matches.length
-        };
-
-        res.render("index", {
-            players,
-            teams,
-            matches,
-            notices,
-            tournamentStats
-        });
-
-    } catch (error) {
-        console.error("Homepage Error:", error);
-        res.status(500).send("Unable to load tournament homepage");
-    }
-});
 
 // Upload folder
 const uploadDir = path.join(__dirname, "uploads");
