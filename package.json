@@ -1,7 +1,7 @@
 {
-  "name": "scholarship-management-system",
+  "name": "cricket2026",
   "version": "1.0.0",
-  "description": "Scholarship Management System",
+  "description": "cricket2026",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
