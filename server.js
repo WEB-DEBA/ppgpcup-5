@@ -24,7 +24,7 @@ const nodemailer = require("nodemailer");
 const QRCode = require("qrcode");
 const archiver = require("archiver");
 const { MongoClient } = require("mongodb");
-const MongoStore = require("connect-mongo");
+const MongoStore = require("connect-mongo").default;
 
 
 const app = express();
@@ -108,10 +108,11 @@ app.use(session({
     resave: false,
     saveUninitialized: false,
 
-    store: MongoStore.create({
-        mongoUrl: mongoURI,
-        collectionName: "sessions"
-    }),
+   store: MongoStore.create({
+    mongoUrl: mongoURI,
+    collectionName: "sessions",
+    ttl: 14 * 24 * 60 * 60
+}),
 
     cookie: {
         maxAge: 24 * 60 * 60 * 1000,
